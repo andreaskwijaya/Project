@@ -1,0 +1,733 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Kalkulator Komisi ASN</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: tab mode di atas, pengaturan produk, grid input omset per tahun, lalu grafik + tabel proyeksi 5 tahun. */
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --ink:#14213a; --muted:#5b6780; --line:#dde2ea; --field:#f7f9fb;
+  --accent:#0b5cad; --accent-soft:#e3eefa; --good:#0f7a4f; --good-soft:#e2f4ec; --warn:#9a5b00; --warn-soft:#fbf0dc;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --grid:#e6e9ef;
+  --f-body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1420; --panel:#151f2f; --ink:#e6ecf5; --muted:#93a0b6; --line:#26334a; --field:#101826;
+  --accent:#5aa6f0; --accent-soft:#16304d; --good:#4cc795; --good-soft:#123426; --warn:#e3aa4a; --warn-soft:#3a2b12;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --grid:#223047; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1420; --panel:#151f2f; --ink:#e6ecf5; --muted:#93a0b6; --line:#26334a; --field:#101826;
+  --accent:#5aa6f0; --accent-soft:#16304d; --good:#4cc795; --good-soft:#123426; --warn:#e3aa4a; --warn-soft:#3a2b12;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --grid:#223047; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+header{display:grid;gap:4px}
+header h1{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:72ch}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;width:max-content;max-width:100%;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;font-size:.92rem;border:0;border-radius:7px;padding:9px 16px;background:transparent;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:14px;min-width:0}
+.panel h2{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0;font-weight:700}
+.settings{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:end}
+.field{display:grid;gap:5px;min-width:0}
+label,.lbl{font-weight:600;font-size:.84rem}
+select,input{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=number]{font-family:var(--f-num);font-variant-numeric:tabular-nums;width:100%;min-width:0;text-align:right}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hint{font-size:.78rem;color:var(--muted)}
+.seg{display:flex;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:3px}
+.seg button{font:inherit;font-size:.84rem;font-weight:600;border:0;border-radius:6px;padding:6px 12px;background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.w-pers{width:110px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+.inp{min-width:720px}
+.inp th,.inp td{padding:5px 6px;border-bottom:1px solid var(--line)}
+.inp thead th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;text-align:right;padding-bottom:8px}
+.inp th:first-child,.inp td:first-child{text-align:left;min-width:210px;font-weight:600}
+.inp td:first-child .rate{display:block;font-weight:400;font-size:.74rem;color:var(--muted)}
+.inp tr.calc td{background:var(--field);font-family:var(--f-num);font-size:.8rem;text-align:right;color:var(--muted)}
+.inp tr.calc td:first-child{font-family:var(--f-body);color:var(--muted);font-weight:600}
+.inp select{width:100%;padding:6px 8px;font-size:.82rem}
+.inp td.c{text-align:center}
+.inp input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.rm{border:0;background:transparent;color:var(--muted);cursor:pointer;font:inherit;font-size:.78rem;padding:0 0 0 6px;text-decoration:underline}
+.addrow{justify-self:start;font:inherit;font-weight:600;font-size:.85rem;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--accent);padding:7px 12px;cursor:pointer}
+.pill{display:inline-block;font-family:var(--f-body);font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:99px}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.half{background:var(--warn-soft);color:var(--warn)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.tile .k{font-size:.76rem;color:var(--muted);font-weight:600}
+.tile .v{font-family:var(--f-num);font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px;overflow-wrap:anywhere}
+.tile .s{font-size:.75rem;color:var(--muted)}
+.tile.main{background:var(--accent-soft);border-color:transparent}
+.tile.main .v{color:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--f-num);font-size:11px;fill:var(--muted)}
+.chart .tot{fill:var(--ink);font-weight:600}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.78rem;box-shadow:0 4px 14px rgba(0,0,0,.14);min-width:190px;z-index:2}
+.tip b{display:block;margin-bottom:4px}
+.tip div{display:flex;justify-content:space-between;gap:14px;font-family:var(--f-num)}
+.tip div span:first-child{font-family:var(--f-body);display:inline-flex;align-items:center;gap:6px}
+.tip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.out{min-width:640px}
+.out th,.out td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.out th:first-child,.out td:first-child{text-align:left;white-space:normal;min-width:180px}
+.out thead th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--field);font-weight:700}
+.out td.n{font-family:var(--f-num)}
+.out td .sw{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:8px}
+.out tr.total td{font-weight:700}
+.out tr.month td{color:var(--muted);font-size:.8rem}
+.out tr.info td{color:var(--muted);font-style:italic;border-bottom:0}
+.zero{opacity:.45}
+.notes{font-size:.8rem;color:var(--muted);display:grid;gap:4px;margin:0;padding-left:18px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Kalkulator Komisi ASN</h1>
+    <p>Proyeksi income 5 tahun dari omset tahunan (Nett ALP), mengikuti Pedoman Dasar Keagenan ASN 2023 v4.1 bab 3.1. Isi omset tiap tahun, hasilnya ikut berubah. Alat bantu pribadi, bukan hitungan resmi.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabP" aria-selected="true">Personal selling</button>
+    <button type="button" role="tab" id="tabT" aria-selected="false">Omset tim</button>
+    <button type="button" role="tab" id="tabB" aria-selected="false">Skenario blueprint</button>
+    <button type="button" role="tab" id="tabG" aria-selected="false">Goal setting</button>
+  </div>
+
+  <section class="panel">
+    <h2>Produk &amp; asumsi</h2>
+    <div class="settings">
+      <div class="field">
+        <label for="prod">Produk (skema komisi)</label>
+        <select id="prod">
+          <optgroup label="Unit Link">
+            <option value="SPL">SmartLink Protection Life</option>
+            <option value="FAP">Flexi Account Plus</option>
+            <option value="BA">Benefit Account</option>
+            <option value="NFA">New Flexi Account</option>
+          </optgroup>
+          <optgroup label="Tradisional">
+            <option value="PASTI">Allianz PASTI</option>
+            <option value="LEG">Allianz LegacyPro</option>
+            <option value="SL">Smart Life (Term Life)</option>
+          </optgroup>
+          <optgroup label="Syariah">
+            <option value="CIH">AlliSya CI Hasanah</option>
+          </optgroup>
+          <optgroup label="Kesehatan">
+            <option value="IH">Individual Health</option>
+          </optgroup>
+          <optgroup label="Lainnya">
+            <option value="CUS">Custom (campuran produk)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field" id="mppBox" hidden>
+        <label for="mpp">Masa bayar premi</label>
+        <select id="mpp"></select>
+      </div>
+      <div class="field" id="modeBox" hidden>
+        <span class="lbl">Cara bayar</span>
+        <div class="seg" id="mode">
+          <button type="button" data-v="th" aria-pressed="true">Tahunan</button>
+          <button type="button" data-v="non" aria-pressed="false">Selain tahunan</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pers">Persistency per tahun</label>
+        <input type="number" id="pers" class="w-pers" min="0" max="100" step="1" value="90">
+      </div>
+    </div>
+    <div class="field" id="cusBox" hidden>
+      <span class="lbl">% komisi custom per tahun polis</span>
+      <div class="settings" id="cusRates"></div>
+    </div>
+    <span class="hint" id="rateHint"></span>
+  </section>
+
+  <section class="panel" id="inP">
+    <h2>Omset personal selling per tahun (juta Rp, Nett ALP)</h2>
+    <div class="field">
+      <span class="lbl">Posisi kamu</span>
+      <div class="seg" id="posP" style="width:max-content">
+        <button type="button" data-v="BE" aria-pressed="true">BE</button>
+        <button type="button" data-v="BP" aria-pressed="false">BP</button>
+      </div>
+    </div>
+    <div class="scroll"><table class="inp" id="gridP"></table></div>
+  </section>
+
+  <section class="panel" id="inT" hidden>
+    <h2>Omset tim per tahun (juta Rp, Nett ALP) · kamu sebagai BP</h2>
+    <div class="scroll"><table class="inp" id="gridT"></table></div>
+    <button type="button" class="addrow" id="addGen">+ Tambah generasi BP</button>
+    <span class="hint">Omset Gen n = total produksi unit (BP + BE langsungnya) semua BP di generasi itu. Kedalaman generasi dihitung otomatis dari Direct BP Qualified dan Nett Unit ALP kamu (pribadi + BE langsung).</span>
+  </section>
+
+  <section class="panel" id="inB" hidden>
+    <h2>Skenario blueprint 7 tahun · kamu sebagai BP</h2>
+    <div class="settings">
+      <div class="field"><label for="bN">Nasabah per orang baru</label><input type="number" class="w-pers" id="bN" min="0" step="any"></div>
+      <div class="field"><label for="bX">Premi per nasabah (jt/tahun)</label><input type="number" class="w-pers" id="bX" min="0" step="any"></div>
+      <div class="field"><label for="bR">Rekrut per BP per tahun</label><input type="number" class="w-pers" id="bR" min="0" step="any"></div>
+      <div class="field"><label for="bS">Rekrut yang berhasil (%)</label><input type="number" class="w-pers" id="bS" min="0" max="100" step="any"></div>
+      <div class="field"><label for="bA">BP tetap aktif per tahun (%)</label><input type="number" class="w-pers" id="bA" min="0" max="100" step="any"></div>
+      <div class="field"><label for="bO">Rate OR Direct</label>
+        <select id="bO"><option value="0.60">UR 60%</option><option value="0.55">SR 55%</option><option value="0.50">LR 50%</option></select></div>
+      <div class="field"><span class="lbl">Quality BP Bonus</span>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500;padding-block:8px"><input type="checkbox" id="bQ" style="width:18px;height:18px;accent-color:var(--accent)"> Hitung kalau syarat terpenuhi</label></div>
+    </div>
+    <div class="settings">
+      <button type="button" class="addrow" id="bReset">Isi angka blueprint</button>
+      <button type="button" class="addrow" id="bReal">Isi contoh konservatif</button>
+    </div>
+    <span class="hint">Cara kerjanya: tiap orang baru jual sejumlah nasabah di tahun pertamanya sebagai BE di unit perekrutnya, lalu naik jadi BP di akhir tahun. Tiap BP aktif merekrut orang baru setiap tahun. "Berhasil" = rekrutan yang benar-benar closing dan naik BP; sisanya dianggap tidak produksi. "Tetap aktif" = BP yang masih merekrut tahun berikutnya. Kamu sendiri dianggap selalu aktif.</span>
+  </section>
+
+  <section class="panel" id="inG" hidden>
+    <h2>Target income</h2>
+    <div class="settings">
+      <div class="field"><label for="gP">Posisi saat ini</label>
+        <select id="gP"><option value="BE">BE</option><option value="BP">BP</option></select></div>
+      <div class="field"><label for="gT">Target income (jt / bulan)</label><input type="number" class="w-pers" id="gT" min="0" step="any"></div>
+      <div class="field"><label for="gY">Dicapai di tahun ke</label>
+        <select id="gY"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div>
+      <div class="field"><label for="gX">Premi rata-rata per nasabah (jt / tahun)</label><input type="number" class="w-pers" id="gX" min="0" step="any"></div>
+      <div class="field"><label for="gO">Rate OR Direct</label>
+        <select id="gO"><option value="0.60">UR 60%</option><option value="0.55">SR 55%</option><option value="0.50">LR 50%</option></select></div>
+    </div>
+    <h2>Asumsi bangun tim</h2>
+    <div class="settings">
+      <div class="field"><label for="gN">Nasabah per orang baru (tahun pertama)</label><input type="number" class="w-pers" id="gN" min="0" step="any"></div>
+      <div class="field"><label for="gA">BP tetap aktif per tahun (%)</label><input type="number" class="w-pers" id="gA" min="0" max="100" step="any"></div>
+      <div class="field"><label for="gD">Downline ikut promosi?</label>
+        <select id="gD"><option value="1">Ya, semua BP promosi (duplikasi)</option><option value="0">Tidak, hanya kamu yang promosi</option></select></div>
+      <div class="field"><span class="lbl">Quality BP Bonus</span>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500;padding-block:8px"><input type="checkbox" id="gQ" style="width:18px;height:18px;accent-color:var(--accent)"> Hitung kalau syarat terpenuhi</label></div>
+    </div>
+    <span class="hint">Produk dan persistency diambil dari panel "Produk &amp; asumsi" di atas. Omset jualan sendiri dianggap sama setiap tahun dari tahun 1 sampai tahun target.</span>
+  </section>
+
+  <section id="goalOut" hidden></section>
+
+  <section class="sum" id="tiles"></section>
+
+  <section class="panel" id="secChart">
+    <h2>Income per tahun</h2>
+    <div class="legend" id="legend"></div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section class="panel" id="secTable">
+    <h2>Rincian proyeksi</h2>
+    <div class="scroll"><table class="out" id="out"></table></div>
+    <ul class="notes" id="notes"></ul>
+  </section>
+</div>
+
+<script>
+(function(){
+  let YRS = [0,1,2,3,4];
+  const BP_TARGET = [15,35,82,291,1100,4500,17900];
+  const B_BLUEPRINT = {n:20, x:11.3, rek:3, sukses:100, aktif:100, ord:"0.55", qbp:true};
+  const B_KONSERVATIF = {n:12, x:8, rek:2, sukses:50, aktif:70, ord:"0.55", qbp:true};
+  const UL = {SPL:[23.25,23.25,5,5,5], FAP:[23.25,23.25,5,5,5], BA:[15,15,5,5,5], NFA:[30,30,5,5,5]};
+  const PASTI = {"5":[20,5,0,0,0],"10":[25,15,5,5,5],"15":[30,25,5,5,5],"20":[30,30,5,5,5],"MA":[30,30,5,5,5]};
+  const LEG = {"5":{th:[20,10],non:[15,5]},"10":{th:[25,15],non:[20,10]},"15":{th:[28,20],non:[24.5,15]}};
+  // AlliSya CI Hasanah & Rider Payor Syariah, memo AZLI-SYA/PDM/II/2026/A004 (9 Feb 2026); komisi hanya tahun 1-2
+  const CIH = {"5":{th:[20,20],non:[15,15]},"10":{th:[25,25],non:[20,20]},"15":{th:[30,30],non:[25,25]}};
+  const GEN_REQ = [null,null,[2,300],[3,300],[4,400],[5,500],[5,600],[5,700],[5,800]];
+  const SER = [
+    {k:"kom", name:"Komisi pribadi", c:"var(--s1)"},
+    {k:"ord", name:"OR Direct", c:"var(--s2)"},
+    {k:"gen", name:"OR Generasi", c:"var(--s3)"},
+    {k:"qbp", name:"Quality BP Bonus", c:"var(--s4)"}
+  ];
+  const $ = id => document.getElementById(id);
+
+  // ---------- state ----------
+  const DEF = {
+    tab:"P", prod:"NFA", mpp:"10", mode:"th", pers:90, cus:[25,20,5,5,5],
+    P:{pos:"BE", omset:[300,360,420,480,540], ord:["0.55","0.55","0.55","0.55","0.55"]},
+    T:{pri:[150,180,200,220,250], be:[300,450,600,750,900], gens:[[0,300,600,900,1200],[0,0,200,450,700]],
+       dbp:[0,1,2,3,4], ord:["0.55","0.55","0.60","0.60","0.60"], qbp:[false,false,false,true,true]}
+  };
+  let S;
+  try{ S = JSON.parse(localStorage.getItem("kalk-asn-v2")) || null; }catch(e){ S = null; }
+  if(!S || !S.T || !S.P) S = JSON.parse(JSON.stringify(DEF));
+  if(!S.B) S.B = Object.assign({}, B_BLUEPRINT);
+  if(!S.G) S.G = {t:50, y:"3", x:10, ord:"0.55", n:20, akt:100, dup:"1", qbp:true};
+  if(!S.G.pos) S.G.pos = "BE";
+  const save = () => { try{ localStorage.setItem("kalk-asn-v2", JSON.stringify(S)); }catch(e){} };
+
+  // ---------- format ----------
+  const fmt = jt => {
+    if(!jt || Math.abs(jt) < 0.0005) return "–";
+    if(Math.abs(jt) >= 1000) return "Rp " + (jt/1000).toLocaleString("id-ID",{maximumFractionDigits:2}) + " M";
+    return "Rp " + jt.toLocaleString("id-ID",{maximumFractionDigits:1, minimumFractionDigits: jt<10?1:0}) + " jt";
+  };
+  const pct = v => (Math.round(v*1000)/10).toLocaleString("id-ID") + "%";
+  const num = v => { const n = parseFloat(v); return isFinite(n) && n>0 ? n : 0; };
+
+  // ---------- schedule ----------
+  function sched(){
+    const p = S.prod;
+    if(p in UL) return UL[p];
+    if(p==="PASTI") return PASTI[S.mpp] || PASTI["10"];
+    if(p==="LEG"){ const l = LEG[S.mpp] || LEG["10"]; return [...l[S.mode], 0,0,0]; }
+    if(p==="CIH"){ const l = CIH[S.mpp] || CIH["10"]; return [...l[S.mode], 0,0,0]; }
+    if(p==="SL") return [7.5,7.5,7.5,7.5,7.5];
+    if(p==="IH") return [15,15,15,15,15];
+    return S.cus.map(num);
+  }
+  const isH = () => S.prod==="IH";
+
+  // komisi yang dihasilkan omset tahun c, dibayar di tahun y (jt)
+  function flow(P){
+    const r = sched(), ret = num(S.pers)/100;
+    return YRS.map(c => YRS.map(y => y<c ? 0 : num(P[c]) * (r[y-c]||0)/100 * Math.pow(ret, y-c)));
+  }
+  // FYC (y=c) & SYC (y=c+1) saja
+  const fySy = (F, c, y) => (y===c || y===c+1) ? F[c][y] : 0;
+
+  function depthOf(c){
+    const T = S.T;
+    return depthFrom(num(T.dbp[c]), num(T.pri[c]) + num(T.be[c]));
+  }
+  function depthFrom(dbp, unit){
+    dbp = Math.floor(dbp + 1e-9);
+    if(dbp < 1) return 0;
+    let d = 1;
+    for(let g=2; g<=8; g++){ const q = GEN_REQ[g]; if(dbp >= q[0] && unit >= q[1]) d = g; }
+    return Math.min(d, isH() ? 5 : 8);
+  }
+
+  // ---------- compute ----------
+  // simulasi jaringan blueprint (hitungan jumlah orang secara rata-rata, boleh pecahan)
+  function simB(){
+    const B = S.B, per = num(B.n) * num(B.x), m = num(B.rek) * num(B.sukses) / 100, akt = num(B.aktif) / 100;
+    const dup = B.dup !== false; // false = hanya kamu yang promosi, BP downline tetap jualan tiap tahun
+    let A = [1]; const rows = [];
+    YRS.forEach(c => {
+      const unit = (c===0 ? per : 0) + m * per;
+      const gens = A.map((a,g) => g===0 ? 0 : (dup ? a * m * per : a * per));
+      const dbp = A[1] || 0;
+      const newPeople = dup ? A.reduce((s,a)=>s+a,0) * m : m;
+      const polis = (c===0 ? num(B.n) : 0) + newPeople * num(B.n);
+      const qbpOk = !!B.qbp && !isH() && Math.floor(dbp+1e-9) >= 1 && m >= 2 && per >= 60 && num(S.pers) >= 80;
+      const nA = A.map((a,g) => g===0 ? 1 : a * akt);
+      A.forEach((a,g) => { if(dup || g===0) nA[g+1] = (nA[g+1] || 0) + a * m; });
+      A = nA;
+      rows.push({unit, gens, dbp, depth: depthFrom(dbp, unit), polis, newPeople, active: A.reduce((s,a)=>s+a,0), direct: A[1] || 0, qbpOk});
+    });
+    return rows;
+  }
+
+  function compute(){
+    const z = () => YRS.map(() => 0);
+    const res = {kom:z(), ord:z(), gen:z(), qbp:z(), op:z()};
+    if(S.tab==="B"){
+      const rows = simB(), per = num(S.B.n) * num(S.B.x);
+      const Fp = flow(YRS.map(c => c===0 ? per : 0));
+      const Fu = flow(rows.map(r => r.unit));
+      const maxG = Math.max(...rows.map(r => r.gens.length));
+      const Fg = []; for(let g=1; g<maxG; g++) Fg[g] = flow(rows.map(r => r.gens[g] || 0));
+      YRS.forEach(y => YRS.forEach(c => {
+        res.kom[y] += Fp[c][y];
+        res.ord[y] += fySy(Fu,c,y) * (isH() ? 0.30 : Number(S.B.ord));
+        if(!isH()) res.op[y] += y===c ? Fu[c][y]*0.30 : (y===c+1 ? Fu[c][y]*0.05 : 0);
+        const r = rows[c], gr = isH() ? 0.05 : (r.unit >= 300 ? 0.17 : 0.085);
+        for(let g=1; g<maxG; g++){
+          if(g > r.depth) break;
+          res.gen[y] += fySy(Fg[g],c,y) * gr;
+          if(r.qbpOk) res.qbp[y] += fySy(Fg[g],c,y) * 0.03;
+        }
+      }));
+      res.rows = rows;
+    } else if(S.tab==="P"){
+      const F = flow(S.P.omset);
+      YRS.forEach(y => YRS.forEach(c => {
+        res.kom[y] += F[c][y];
+        if(S.P.pos==="BP"){
+          const r = isH() ? 0.30 : Number(S.P.ord[c]);
+          res.ord[y] += fySy(F,c,y) * r;
+          if(!isH()) res.op[y] += y===c ? F[c][y]*0.30 : (y===c+1 ? F[c][y]*0.05 : 0);
+        }
+      }));
+    } else {
+      const T = S.T, Fp = flow(T.pri), Fb = flow(T.be), Fg = T.gens.map(flow);
+      YRS.forEach(y => YRS.forEach(c => {
+        res.kom[y] += Fp[c][y];
+        const unitK = fySy(Fp,c,y) + fySy(Fb,c,y);
+        res.ord[y] += unitK * (isH() ? 0.30 : Number(T.ord[c]));
+        if(!isH()) res.op[y] += y===c ? (Fp[c][y]+Fb[c][y])*0.30 : (y===c+1 ? (Fp[c][y]+Fb[c][y])*0.05 : 0);
+        const d = depthOf(c), unit = num(T.pri[c]) + num(T.be[c]);
+        const gr = isH() ? 0.05 : (unit >= 300 ? 0.17 : 0.085);
+        Fg.forEach((F,g) => {
+          if(g+1 > d) return;
+          res.gen[y] += fySy(F,c,y) * gr;
+          if(T.qbp[c] && !isH()) res.qbp[y] += fySy(F,c,y) * 0.03;
+        });
+      }));
+    }
+    res.tot = YRS.map(y => res.kom[y]+res.ord[y]+res.gen[y]+res.qbp[y]);
+    return res;
+  }
+
+  // ---------- input grids ----------
+  const yh = '<thead><tr><th></th>' + YRS.map(y=>`<th>Tahun ${y+1}</th>`).join("") + '</tr></thead>';
+  const numRow = (id, label, arr, sub, extra) => `<tr><td>${label}${extra||""}${sub?`<span class="rate">${sub}</span>`:""}</td>` +
+    YRS.map(y => `<td><input type="number" min="0" step="any" id="${id}-${y}" value="${arr[y] ?? 0}" aria-label="${label} tahun ${y+1}"></td>`).join("") + '</tr>';
+  const ordRow = (id, arr) => `<tr><td>Rate OR Direct<span class="rate">dari persistency 13 bulan</span></td>` +
+    YRS.map(y => `<td><select id="${id}-${y}" aria-label="Rate OR Direct tahun ${y+1}">${[["0.60","UR 60%"],["0.55","SR 55%"],["0.50","LR 50%"]].map(o=>`<option value="${o[0]}" ${arr[y]===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></td>`).join("") + '</tr>';
+
+  function bindArr(prefix, arr, kind){
+    YRS.forEach(y => {
+      const el = $(prefix+"-"+y); if(!el) return;
+      el.addEventListener(kind==="chk" ? "change" : "input", () => {
+        arr[y] = kind==="chk" ? el.checked : (kind==="sel" ? el.value : el.value);
+        refresh(false);
+      });
+    });
+  }
+
+  function buildGridP(){
+    let h = yh + '<tbody>' + numRow("pO","Omset pribadi", S.P.omset);
+    if(S.P.pos==="BP" && !isH()) h += ordRow("pR", S.P.ord);
+    h += '<tr class="calc" id="pFyc"></tr></tbody>';
+    $("gridP").innerHTML = h;
+    bindArr("pO", S.P.omset); bindArr("pR", S.P.ord, "sel");
+  }
+
+  function buildGridT(){
+    const T = S.T;
+    let h = yh + '<tbody>' + numRow("tP","Omset pribadi", T.pri) + numRow("tB","Omset BE langsung", T.be);
+    T.gens.forEach((g,i) => {
+      h += numRow("tG"+i, `Omset BP Gen ${i+1}`, g, "", i===T.gens.length-1 ? ` <button type="button" class="rm" id="rmGen">hapus</button>` : "");
+    });
+    h += numRow("tD","Direct BP Qualified", T.dbp, "jumlah BP langsung yang lolos validasi");
+    if(!isH()) h += ordRow("tR", T.ord);
+    if(!isH()) h += `<tr><td>Lolos Quality BP Bonus<span class="rate">Kriteria 3 rekrut + persistency ≥80%</span></td>` +
+      YRS.map(y => `<td class="c"><input type="checkbox" id="tQ-${y}" ${T.qbp[y]?"checked":""} aria-label="Lolos QBP tahun ${y+1}"></td>`).join("") + '</tr>';
+    h += '<tr class="calc" id="tUnit"></tr><tr class="calc" id="tDepth"></tr></tbody>';
+    $("gridT").innerHTML = h;
+    bindArr("tP", T.pri); bindArr("tB", T.be); bindArr("tD", T.dbp);
+    T.gens.forEach((g,i) => bindArr("tG"+i, g));
+    bindArr("tR", T.ord, "sel"); bindArr("tQ", T.qbp, "chk");
+    const rm = $("rmGen"); if(rm) rm.addEventListener("click", () => { T.gens.pop(); refresh(true); });
+    $("addGen").hidden = T.gens.length >= (isH()?5:8);
+  }
+  $("addGen").addEventListener("click", () => { S.T.gens.push([0,0,0,0,0]); refresh(true); });
+
+  function updateCalcRows(){
+    const r = sched(), ret = num(S.pers)/100;
+    if(S.tab==="P"){
+      $("pFyc").innerHTML = `<td>Komisi tahun pertama (FYC)</td>` + YRS.map(y => `<td>${fmt(num(S.P.omset[y]) * (r[0]||0)/100)}</td>`).join("");
+    } else {
+      $("tUnit").innerHTML = `<td>Nett Unit ALP (pribadi + BE)</td>` + YRS.map(c => {
+        const u = num(S.T.pri[c]) + num(S.T.be[c]);
+        const p = isH() ? "" : (u>=300 ? ' <span class="pill ok">OR Gen 17%</span>' : ' <span class="pill half">OR Gen 8,5%</span>');
+        return `<td>${fmt(u)}${p}</td>`;
+      }).join("");
+      $("tDepth").innerHTML = `<td>Kedalaman OR Generasi</td>` + YRS.map(c => { const d = depthOf(c); return `<td>${d ? "s/d Gen "+d : "belum dapat"}</td>`; }).join("");
+    }
+  }
+
+  // ---------- settings ----------
+  function setMpp(){
+    const sel = $("mpp"); let opts = [];
+    if(S.prod==="PASTI") opts = [["5","5 tahun"],["10","10 tahun"],["15","15 tahun"],["20","20 tahun"],["MA","= Masa asuransi"]];
+    if(S.prod==="LEG" || S.prod==="CIH") opts = [["5","5 tahun"],["10","10 tahun"],["15","15 tahun"]];
+    sel.innerHTML = opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("");
+    if(opts.length){ if(!opts.some(o=>o[0]===S.mpp)) S.mpp = "10"; sel.value = S.mpp; }
+    $("mppBox").hidden = !opts.length;
+    $("modeBox").hidden = !(S.prod==="LEG" || S.prod==="CIH");
+    [...$("mode").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.v===S.mode));
+    $("cusBox").hidden = S.prod!=="CUS";
+  }
+  $("prod").value = S.prod; $("pers").value = S.pers;
+  $("prod").addEventListener("change", e => { S.prod = e.target.value; refresh(true); });
+  $("mpp").addEventListener("change", e => { S.mpp = e.target.value; refresh(false); });
+  $("pers").addEventListener("input", e => { S.pers = e.target.value; refresh(false); });
+  $("mode").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.mode = b.dataset.v; refresh(true); });
+  $("cusRates").innerHTML = YRS.map(y => `<div class="field"><label for="cus-${y}">Th ${y+1} (%)</label><input type="number" class="w-pers" min="0" step="any" id="cus-${y}" value="${S.cus[y]}"></div>`).join("");
+  YRS.forEach(y => $("cus-"+y).addEventListener("input", e => { S.cus[y] = e.target.value; refresh(false); }));
+
+  $("posP").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.P.pos = b.dataset.v; refresh(true); });
+  function setTab(t){ S.tab = t; refresh(true); }
+  $("tabP").addEventListener("click", () => setTab("P"));
+  $("tabT").addEventListener("click", () => setTab("T"));
+  $("tabB").addEventListener("click", () => setTab("B"));
+  $("tabG").addEventListener("click", () => setTab("G"));
+
+  // ---------- goal setting ----------
+  const G_FIELDS = {gP:"pos", gT:"t", gY:"y", gX:"x", gO:"ord", gN:"n", gA:"akt", gD:"dup"};
+  for(const id in G_FIELDS){
+    $(id).value = S.G[G_FIELDS[id]];
+    $(id).addEventListener($(id).tagName==="SELECT" ? "change" : "input", e => { S.G[G_FIELDS[id]] = e.target.value; refresh(false); });
+  }
+  $("gQ").checked = !!S.G.qbp;
+  $("gQ").addEventListener("change", e => { S.G.qbp = e.target.checked; refresh(false); });
+
+  function runWith(patch, ny){
+    const keep = {tab:S.tab, P:S.P, B:S.B}, keepY = YRS;
+    Object.assign(S, patch); YRS = [...Array(ny).keys()];
+    try{ return compute(); } finally { Object.assign(S, keep); YRS = keepY; }
+  }
+  function teamParams(m){
+    const G = S.G;
+    return {n:num(G.n), x:num(G.x), rek:m, sukses:100, aktif:num(G.akt), ord:G.ord, qbp:!!G.qbp, dup:G.dup==="1"};
+  }
+  function goalCalc(){
+    const G = S.G, ny = Math.min(7, Math.max(1, +G.y || 1)), target = num(G.t) * 12, L = ny - 1;
+    const unitRun = pos => runWith({tab:"P", P:{pos, omset:Array(ny).fill(1), ord:Array(ny).fill(G.ord)}}, ny).tot;
+    const fBE = unitRun("BE"), fBP = unitRun("BP");
+    const omBE = fBE[L] > 0 ? target / fBE[L] : Infinity, omBP = fBP[L] > 0 ? target / fBP[L] : Infinity;
+    const team = m => runWith({tab:"B", B:teamParams(m)}, ny);
+    const MAX = 30; let m = null;
+    if(team(0).tot[L] >= target) m = 0;
+    else if(team(MAX).tot[L] >= target){
+      let lo = 0, hi = MAX;
+      for(let i=0; i<40; i++){ const mid = (lo+hi)/2; if(team(mid).tot[L] >= target) hi = mid; else lo = mid; }
+      m = Math.ceil(hi - 1e-6);
+    }
+    const R = m === null ? null : team(m);
+    return {ny, target, omBE, omBP, incBE: fBE.map(v => v*omBE), incBP: fBP.map(v => v*omBP), m, R};
+  }
+
+  function renderGoal(){
+    const g = goalCalc(), G = S.G, x = num(G.x), L = g.ny - 1, dup = G.dup==="1";
+    const cnt = v => isFinite(v) ? Math.ceil(v - 1e-9).toLocaleString("id-ID") : "–";
+    const nas = om => x > 0 && isFinite(om) ? `${cnt(om/x)} nasabah / tahun · ≈ ${cnt(om/x/12)} / bulan` : "isi premi per nasabah";
+    const card = (k, v, s, extra, main) => `<div class="tile${main?" main":""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div>${extra||""}</div>`;
+    let team;
+    if(g.m === null) team = card("Bangun tim", "Belum tercapai", `Dengan asumsi ini, promosi 30 orang per tahun pun belum cukup. Coba naikkan nasabah per orang baru, premi, atau mundurkan tahun target.`);
+    else {
+      const r = g.R.rows[L];
+      const who = dup ? "tiap BP (termasuk kamu) promosi" : "kamu sendiri promosi";
+      const detail = `<ul class="notes" style="margin-top:8px">
+        <li>BP langsung kamu akhir th ${g.ny}: ${cnt(r.direct)} orang</li>
+        <li>BP aktif di jaringan: ${cnt(r.active)} orang</li>
+        <li>Polis baru jaringan th ${g.ny}: ${cnt(r.polis)}</li>
+        <li>Nett Unit ALP kamu: ${fmt(r.unit)} · OR Gen ${r.depth ? "s/d Gen "+r.depth : "belum dapat"}</li></ul>
+        <button type="button" class="addrow" id="gApply" style="margin-top:10px">Buka di tab Skenario blueprint</button>`;
+      team = card("Bangun tim · promosi per tahun", g.m===0 ? "Tanpa promosi" : `${g.m.toLocaleString("id-ID")} orang`,
+        g.m===0 ? "target sudah tercapai dari produksi awal" : `${who} ${g.m} orang / tahun, masing-masing closing ${num(G.n)} nasabah di tahun pertamanya`, detail, true);
+    }
+    const isBP = G.pos === "BP";
+    const sel = isBP ? "" : card("Jualan sendiri sebagai BE", isFinite(g.omBE) ? fmt(g.omBE) + " / th" : "–", nas(g.omBE) + " · omset sama tiap tahun", "");
+    const sbp = card(isBP ? "Jualan sendiri sebagai BP" : "Jualan sendiri kalau sudah naik BP", isFinite(g.omBP) ? fmt(g.omBP) + " / th" : "–", nas(g.omBP) + " · sudah termasuk OR Direct ke diri sendiri", "");
+    const yrs = [...Array(g.ny).keys()];
+    const row = (nm, arr) => `<tr><td>${nm}</td>${yrs.map(y => `<td class="n">${fmt(arr[y]/12)}</td>`).join("")}</tr>`;
+    const tbl = `<div class="scroll"><table class="out"><thead><tr><th>Income per bulan</th>${yrs.map(y=>`<th>Th ${y+1}</th>`).join("")}</tr></thead><tbody>
+      ${isBP ? "" : row("Jualan sendiri (BE)", g.incBE)}${row(isBP ? "Jualan sendiri (BP)" : "Jualan sendiri (kalau sudah BP)", g.incBP)}${g.R ? row("Bangun tim", g.R.tot) : ""}</tbody></table></div>`;
+    $("goalOut").innerHTML = `<div class="wrap" style="gap:14px">
+      <div class="panel" style="gap:6px"><h2>Supaya income ${fmt(num(G.t))} / bulan di tahun ke-${g.ny}</h2></div>
+      <div class="sum" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${sel}${sbp}${team}</div>
+      <div class="panel"><h2>Jalur income menuju target</h2>${tbl}
+      <ul class="notes">
+        <li>Jualan sendiri: omset pribadi dianggap sama setiap tahun. Income tahun target sudah termasuk komisi lanjutan polis tahun-tahun sebelumnya.</li>
+        <li>Bangun tim: model sama dengan tab Skenario blueprint. ${dup ? "Setiap BP di jaringan merekrut jumlah yang sama per tahun; orang baru closing di tahun pertamanya lalu naik BP." : "Hanya kamu yang merekrut; BP hasil promosimu dianggap tetap closing " + num(G.n) + " nasabah per tahun."}</li>
+        ${isBP ? "" : "<li>Kamu masih BE: jalur \"kalau sudah BP\" dan bangun tim dihitung seolah kamu sudah BP sejak tahun 1. Syarat promosi BE ke BP tidak ada di hal 31–36, jadi belum ikut dihitung.</li>"}
+        <li>Promosi = rekrutan yang benar-benar closing dan naik jadi BP. Kalau hanya separuh rekrutan yang jadi, jumlah rekrut yang dibutuhkan dua kali lipat.</li>
+      </ul></div></div>`;
+    const ap = $("gApply");
+    if(ap) ap.addEventListener("click", () => {
+      S.B = Object.assign(teamParams(g.m), {rek: g.m}); fillB(); setTab("B");
+    });
+  }
+
+  const B_FIELDS = {bN:"n", bX:"x", bR:"rek", bS:"sukses", bA:"aktif", bO:"ord"};
+  function fillB(){
+    for(const id in B_FIELDS) $(id).value = S.B[B_FIELDS[id]];
+    $("bQ").checked = !!S.B.qbp;
+  }
+  for(const id in B_FIELDS) $(id).addEventListener(id==="bO" ? "change" : "input", e => { S.B[B_FIELDS[id]] = e.target.value; refresh(false); });
+  $("bQ").addEventListener("change", e => { S.B.qbp = e.target.checked; refresh(false); });
+  function presetB(p, pers){
+    S.B = Object.assign({}, p); S.pers = pers; $("pers").value = pers;
+    if(p===B_BLUEPRINT){ S.prod = "NFA"; $("prod").value = "NFA"; }
+    fillB(); refresh(true);
+  }
+  $("bReset").addEventListener("click", () => presetB(B_BLUEPRINT, 100));
+  $("bReal").addEventListener("click", () => presetB(B_KONSERVATIF, 85));
+  fillB();
+
+  // ---------- output ----------
+  function activeSeries(){
+    if(S.tab==="P") return S.P.pos==="BP" ? SER.slice(0,2) : SER.slice(0,1);
+    if(S.tab==="B" && !S.B.qbp) return SER.slice(0,3);
+    return isH() ? SER.slice(0,3) : SER;
+  }
+
+  function renderTiles(R){
+    const tot5 = R.tot.reduce((a,b)=>a+b,0), L = YRS.length - 1;
+    if(S.tab==="B"){
+      const last = R.rows[L];
+      const t = [
+        {k:`Income tahun ${L+1} per bulan`, v:fmt(R.tot[L]/12), s:`blueprint: ${fmt(BP_TARGET[L])} / bulan`, main:true},
+        {k:"Income tahun 1 per bulan", v:fmt(R.tot[0]/12), s:`blueprint: ${fmt(BP_TARGET[0])} / bulan`},
+        {k:`BP aktif di jaringan th ${L+1}`, v:Math.round(last.active).toLocaleString("id-ID") + " orang", s:`${Math.round(last.newPeople).toLocaleString("id-ID")} orang baru di tahun itu`},
+        {k:`Polis baru tahun ${L+1}`, v:Math.round(last.polis).toLocaleString("id-ID"), s:"yang harus ditutup jaringan dalam setahun"}
+      ];
+      $("tiles").innerHTML = t.map(x => `<div class="tile${x.main?" main":""}"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join("");
+      return;
+    }
+    const ordTot = R.ord.reduce((a,b)=>a+b,0);
+    const t = [
+      {k:"Total income 5 tahun", v:fmt(tot5), s: S.tab==="P" ? (S.P.pos==="BP" ? `termasuk OR Direct ${fmt(ordTot)} ke kamu sendiri` : "komisi dasar saja (BE)") : "pribadi + overriding tim", main:true},
+      {k:"Income tahun 1", v:fmt(R.tot[0]), s:"≈ " + fmt(R.tot[0]/12) + " / bulan"},
+      {k:"Income tahun 5", v:fmt(R.tot[4]), s:"≈ " + fmt(R.tot[4]/12) + " / bulan"},
+      {k: S.tab==="P" ? "Dari renewal (th 3–5)" : "Dari overriding tim", v: S.tab==="P" ? fmt(renewalShare()) : fmt(tot5 - R.kom.reduce((a,b)=>a+b,0)),
+       s: S.tab==="P" ? "komisi lanjutan polis lama" : "OR Direct + OR Gen + QBP"}
+    ];
+    $("tiles").innerHTML = t.map(x => `<div class="tile${x.main?" main":""}"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join("");
+  }
+  function renewalShare(){
+    const F = flow(S.P.omset); let s = 0;
+    YRS.forEach(c => YRS.forEach(y => { if(y-c >= 2) s += F[c][y]; }));
+    return s;
+  }
+
+  function niceMax(v){
+    if(v <= 0) return 10;
+    const e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e;
+    const step = m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10;
+    return step * e;
+  }
+
+  function renderChart(R){
+    const ser = activeSeries();
+    $("legend").innerHTML = ser.length > 1 ? ser.map(s => `<span><i style="background:${s.c}"></i>${s.name}</span>`).join("") : "";
+    const W = 640, H = 280, L = 64, Rr = 12, Tp = 22, B = 30, iw = W-L-Rr, ih = H-Tp-B;
+    const max = niceMax(Math.max(...R.tot) * 1.08);
+    const yS = v => Tp + ih - v/max*ih;
+    const ticks = [0, .25, .5, .75, 1].map(f => f*max);
+    const bw = Math.min(64, iw/YRS.length*0.5), gap = iw/YRS.length;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik income per tahun">`;
+    ticks.forEach(t => { s += `<line x1="${L}" x2="${W-Rr}" y1="${yS(t)}" y2="${yS(t)}" stroke="var(--grid)" stroke-width="1"/><text x="${L-8}" y="${yS(t)+4}" text-anchor="end">${t===0?"0":fmt(t).replace("Rp ","")}</text>`; });
+    YRS.forEach(y => {
+      const x = L + gap*y + (gap-bw)/2; let base = 0;
+      const segs = ser.filter(se => R[se.k][y] > 0);
+      segs.forEach((se,i) => {
+        const v = R[se.k][y], y0 = yS(base), y1 = yS(base+v); base += v;
+        const hgt = Math.max(0, y0 - y1 - (i>0 ? 2 : 0));
+        const top = i === segs.length-1;
+        if(top && hgt > 4){
+          const r = 4, yy = y0 - (i>0?2:0) - hgt;
+          s += `<path d="M${x},${yy+hgt} V${yy+r} Q${x},${yy} ${x+r},${yy} H${x+bw-r} Q${x+bw},${yy} ${x+bw},${yy+r} V${yy+hgt} Z" fill="${se.c}"/>`;
+        } else {
+          s += `<rect x="${x}" y="${y0-(i>0?2:0)-hgt}" width="${bw}" height="${hgt}" fill="${se.c}"/>`;
+        }
+      });
+      s += `<text class="tot" x="${x+bw/2}" y="${yS(R.tot[y])-7}" text-anchor="middle">${R.tot[y] ? fmt(R.tot[y]).replace("Rp ","") : ""}</text>`;
+      s += `<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">Tahun ${y+1}</text>`;
+      s += `<rect class="hit" data-y="${y}" x="${L+gap*y}" y="${Tp}" width="${gap}" height="${ih}" fill="transparent"/>`;
+    });
+    s += `</svg><div class="tip" id="tip" hidden></div>`;
+    $("chart").innerHTML = s;
+    const tip = $("tip"), box = $("chart");
+    box.querySelectorAll(".hit").forEach(h => {
+      h.addEventListener("mousemove", ev => {
+        const y = +h.dataset.y;
+        tip.innerHTML = `<b>Tahun ${y+1}</b>` + ser.map(se => `<div><span><i style="background:${se.c}"></i>${se.name}</span><span>${fmt(R[se.k][y])}</span></div>`).join("") +
+          `<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:700"><span>Total</span><span>${fmt(R.tot[y])}</span></div>`;
+        tip.hidden = false;
+        const bx = box.getBoundingClientRect();
+        let lx = ev.clientX - bx.left + 14; if(lx + 210 > bx.width) lx = ev.clientX - bx.left - 214;
+        tip.style.left = Math.max(0,lx) + "px"; tip.style.top = Math.max(0, ev.clientY - bx.top - 20) + "px";
+      });
+      h.addEventListener("mouseleave", () => { tip.hidden = true; });
+    });
+  }
+
+  function renderTable(R){
+    const ser = activeSeries(), sum = a => a.reduce((x,y)=>x+y,0);
+    const cell = v => `<td class="n${!v?" zero":""}">${fmt(v)}</td>`;
+    let h = '<thead><tr><th>Sumber income</th>' + YRS.map(y=>`<th>Th ${y+1}</th>`).join("") + `<th>Total ${YRS.length} th</th></tr></thead><tbody>`;
+    ser.forEach(se => {
+      const nm = (S.tab==="P" && se.k==="ord") ? "OR Direct (dari produksi sendiri)" : se.name;
+      h += `<tr><td><i class="sw" style="background:${se.c}"></i>${nm}</td>${R[se.k].map(cell).join("")}${cell(sum(R[se.k]))}</tr>`;
+    });
+    h += `<tr class="total"><td>Total income</td>${R.tot.map(cell).join("")}${cell(sum(R.tot))}</tr>`;
+    h += `<tr class="month"><td>Rata-rata per bulan</td>${R.tot.map(v=>cell(v/12)).join("")}${cell(sum(R.tot)/(12*YRS.length))}</tr>`;
+    if(S.tab==="B"){
+      const cnt = v => `<td class="n">${Math.round(v).toLocaleString("id-ID")}</td>`;
+      h += `<tr class="month"><td>Target blueprint per bulan</td>${YRS.map(y=>cell(BP_TARGET[y])).join("")}<td></td></tr>`;
+      h += `<tr class="month"><td>Pencapaian vs blueprint</td>${YRS.map(y=>`<td class="n">${Math.round(R.tot[y]/12/BP_TARGET[y]*100)}%</td>`).join("")}<td></td></tr>`;
+      h += `<tr class="month"><td>BP aktif di jaringan (akhir tahun)</td>${R.rows.map(r=>cnt(r.active)).join("")}<td></td></tr>`;
+      h += `<tr class="month"><td>Polis baru di jaringan</td>${R.rows.map(r=>cnt(r.polis)).join("")}<td></td></tr>`;
+      h += `<tr class="month"><td>Nett Unit ALP kamu</td>${R.rows.map(r=>cell(r.unit)).join("")}<td></td></tr>`;
+      h += `<tr class="month"><td>Kedalaman OR Generasi</td>${R.rows.map(r=>`<td>${r.depth ? "s/d Gen "+r.depth : "belum"}</td>`).join("")}<td></td></tr>`;
+    }
+    if(sum(R.op) > 0) h += `<tr class="info"><td>OR-OP (tidak dibayar ke BP)</td>${R.op.map(cell).join("")}${cell(sum(R.op))}</tr>`;
+    $("out").innerHTML = h + '</tbody>';
+  }
+
+  function renderNotes(){
+    const n = [
+      "Omset = Nett ALP (premi tahunan) polis baru yang ditutup di tahun itu. Komisi tahun-tahun berikutnya dari polis lama ikut dihitung sebagai renewal.",
+      `Persistency ${num(S.pers)}% artinya tiap tahun ${num(S.pers)}% polis tetap bayar premi, jadi renewal dikalikan ${num(S.pers)}% per tahun.`,
+      "Overriding hanya dari komisi tahun 1 (FYC) dan tahun 2 (SYC). Komisi tahun 3–5 tidak kena overriding.",
+      "Top up / premi tunggal tidak dimasukkan (komisi 3%, OR Direct 12%, OR Gen 4%)."
+    ];
+    if(S.tab==="T") n.push(
+      "Kedalaman generasi & rate OR Gen dihitung dari data tahun yang sama. Di pedoman, validasi 31 Des menentukan hak untuk blok bisnis tahun berikutnya (plus validasi tambahan 30 Jun), jadi hasil nyata bisa telat setahun.",
+      "OR Gen turun jadi 8,5% kalau Nett Unit ALP kamu < 300jt. QBP 3% hanya kalau lolos Kriteria 1–4.",
+      "Komisi pribadi BE di timmu bukan income kamu, jadi tidak ditampilkan.");
+    if(S.tab==="B") n.push(
+      "Jumlah orang dihitung rata-rata, jadi bisa muncul angka seperti 1,5 BP; kedalaman generasi pakai angka bulatnya.",
+      "QBP dihitung kalau ada Direct BP, rekrut berhasil ≥2 per tahun dengan produksi ≥60jt per orang, dan persistency ≥80%.",
+      "Syarat promosi BE ke BP tidak ada di hal 31–36, jadi kalkulator menganggap rekrutan yang berhasil otomatis naik BP setelah 1 tahun.",
+      "Komisi Unit Link berhenti di tahun ke-5 polis, jadi tahun 6–7 hanya dari polis yang lebih baru.");
+    if(isH()) n.push("Individual Health: OR Direct 30%, OR Gen 5% (maks 5 generasi), tanpa QBP dan tanpa potongan 50%.");
+    if(S.prod==="SL") n.push("Pedoman tidak menyebut jangka komisi Smart Life; dianggap 7,5% setiap tahun premi dibayar.");
+    if(S.prod==="CIH") n.push("AlliSya CI Hasanah: komisi hanya tahun polis 1–2 (memo produk 9 Feb 2026). Overriding, OR Generasi dan QBP mengikuti pedoman ASN; ALP dihitung 100% di tahun pertama.");
+    if(S.prod==="CUS") n.push("Mode custom: isi % komisi rata-rata campuran produkmu per tahun polis.");
+    $("notes").innerHTML = n.map(x=>`<li>${x}</li>`).join("");
+    const r = sched();
+    $("rateHint").textContent = "Komisi dasar per tahun polis: " + r.slice(0,5).map((v,i)=>`Th${i+1} ${num(v).toLocaleString("id-ID")}%`).join(" · ");
+  }
+
+  function refresh(rebuild){
+    YRS = S.tab==="B" ? [0,1,2,3,4,5,6] : [0,1,2,3,4];
+    const isG = S.tab==="G";
+    ["tiles","secChart","secTable"].forEach(id => $(id).hidden = isG);
+    $("goalOut").hidden = !isG;
+    if(rebuild){
+      setMpp();
+      ["P","T","B","G"].forEach(t => { $("tab"+t).setAttribute("aria-selected", S.tab===t); $("in"+t).hidden = S.tab!==t; });
+    }
+    if(isG){
+      const r = sched();
+      $("rateHint").textContent = "Komisi dasar per tahun polis: " + r.slice(0,5).map((v,i)=>`Th${i+1} ${num(v).toLocaleString("id-ID")}%`).join(" · ");
+      renderGoal(); save(); return;
+    }
+    if(rebuild){
+      [...$("posP").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.v===S.P.pos));
+      if(isH() && S.T.gens.length > 5) S.T.gens.length = 5;
+      if(S.tab==="P") buildGridP(); else if(S.tab==="T") buildGridT();
+    }
+    if(S.tab!=="B") updateCalcRows();
+    const R = compute();
+    renderTiles(R); renderChart(R); renderTable(R); renderNotes();
+    save();
+  }
+  refresh(true);
+})();
+</script>
+
+</body></html>
